@@ -1,0 +1,16 @@
+﻿{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "锁机时间管理：锁机时段、白名单时段、健康步数兑换退出额度"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "锁机与专注时间管理"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "锁机时间管理"
+    }
+  ]
+}

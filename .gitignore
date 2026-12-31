@@ -1,0 +1,21 @@
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+**/build
+/.hvigor
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+# signing materials & local secrets
+*.p12
+*.p7b
+*.cer
+*.csr
+*.keystore
+/.deveco
+
+/.cache
