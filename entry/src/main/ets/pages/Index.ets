@@ -175,17 +175,34 @@ struct Index {
     }
   }
 
+  private ensureEditable(): boolean {
+    if (this.lockRunning) {
+      this.statusMessage = '锁机进行中，禁止修改白名单与锁机设置，请先提前退出锁机';
+      return false;
+    }
+    return true;
+  }
+
   private async toggleLockEnabled(isOn: boolean): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.lockPlan.enabled = isOn;
     await this.persistLock();
   }
 
   private async setLockStart(value: string): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.lockPlan.startTime = value;
     await this.persistLock();
   }
 
   private async setLockEnd(value: string): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.lockPlan.endTime = value;
     await this.persistLock();
   }
@@ -203,22 +220,34 @@ struct Index {
   }
 
   private async toggleLockDay(day: number): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.lockPlan.days = this.toggleDayInList(this.lockPlan.days, day);
     await this.persistLock();
   }
 
   private async pickWhitelistApps(): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.lockPlan.whitelistTokens = await GuardHelper.pickApps(context, this.lockPlan.whitelistTokens);
     await this.persistLock();
   }
 
   private async clearWhitelistApps(): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.lockPlan.whitelistTokens = [];
     await this.persistLock();
   }
 
   private async changeExitLimit(delta: number): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const next: QuotaState = withExitLimit(this.quota, delta, currentMonthKey());
     this.quota = next;
     await TimeStore.saveQuota(next);
@@ -293,11 +322,17 @@ struct Index {
   }
 
   private async pickDraftApps(): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.draftTokens = await GuardHelper.pickApps(context, this.draftTokens);
   }
 
   private toggleDraftDay(day: number): void {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.draftDays = this.toggleDayInList(this.draftDays, day);
   }
 
@@ -321,6 +356,9 @@ struct Index {
   }
 
   private async addWindow(): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const error: string = this.validateDraft();
     if (error.length > 0) {
       this.statusMessage = error;
@@ -347,6 +385,9 @@ struct Index {
   }
 
   private async setWindowEnabled(index: number, isOn: boolean): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const next: AllowWindow[] = [];
     for (let i = 0; i < this.windows.length; i++) {
       const win: AllowWindow = this.windows[i];
@@ -371,6 +412,9 @@ struct Index {
   }
 
   private async removeWindow(index: number): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     const next: AllowWindow[] = [];
     for (let i = 0; i < this.windows.length; i++) {
       if (i !== index) {
@@ -411,6 +455,9 @@ struct Index {
   }
 
   private async changeStepGoal(delta: number): Promise<void> {
+    if (!this.ensureEditable()) {
+      return;
+    }
     this.health = withStepGoal(this.health, delta);
     await TimeStore.saveHealth(this.health);
   }
@@ -517,6 +564,8 @@ struct Index {
         Blank()
         Toggle({ type: ToggleType.Switch, isOn: this.lockPlan.enabled })
           .selectedColor(PRIMARY)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onChange((isOn: boolean) => {
             this.toggleLockEnabled(isOn);
           })
@@ -528,6 +577,7 @@ struct Index {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor(TEXT_MAIN)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .backgroundColor(CHIP_BG)
           .borderRadius(10)
@@ -543,6 +593,7 @@ struct Index {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor(TEXT_MAIN)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .backgroundColor(CHIP_BG)
           .borderRadius(10)
@@ -556,6 +607,7 @@ struct Index {
 
       DayChips({
         selectedDays: this.lockPlan.days,
+        disabled: this.lockRunning,
         onToggle: (day: number): void => {
           this.toggleLockDay(day);
         }
@@ -604,6 +656,8 @@ struct Index {
           .height(38)
           .backgroundColor(SOFT_BG)
           .fontColor(PRIMARY)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.pickWhitelistApps();
           })
@@ -612,6 +666,8 @@ struct Index {
             .height(38)
             .backgroundColor(CHIP_BG)
             .fontColor(TEXT_SUB)
+            .enabled(!this.lockRunning)
+            .opacity(this.lockRunning ? 0.45 : 1)
             .onClick(() => {
               this.clearWhitelistApps();
             })
@@ -640,6 +696,8 @@ struct Index {
           .height(32)
           .backgroundColor(CHIP_BG)
           .fontColor(TEXT_MAIN)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.changeExitLimit(-1);
           })
@@ -654,6 +712,8 @@ struct Index {
           .height(32)
           .backgroundColor(CHIP_BG)
           .fontColor(TEXT_MAIN)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.changeExitLimit(1);
           })
@@ -722,6 +782,15 @@ struct Index {
   @Builder
   buildLockTab() {
     Column({ space: 12 }) {
+      if (this.lockRunning) {
+        Text('锁机进行中：白名单、锁机时段与退出上限已锁定，禁止修改以防绕过；如需修改请先「提前退出锁机」（消耗 1 次额度）。')
+          .fontSize(13)
+          .fontColor(PRIMARY)
+          .padding(12)
+          .width('100%')
+          .backgroundColor(SOFT_BG)
+          .borderRadius(12)
+      }
       this.buildGuardCard()
       this.buildLockScheduleCard()
       this.buildWhitelistCard()
@@ -742,6 +811,8 @@ struct Index {
         Blank()
         Toggle({ type: ToggleType.Switch, isOn: win.enabled })
           .selectedColor(PRIMARY)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onChange((isOn: boolean) => {
             this.setWindowEnabled(index, isOn);
           })
@@ -757,6 +828,8 @@ struct Index {
           .height(32)
           .backgroundColor(SOFT_BG)
           .fontColor(PRIMARY)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.removeWindow(index);
           })
@@ -778,6 +851,7 @@ struct Index {
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
         .fontColor(TEXT_MAIN)
+        .opacity(this.lockRunning ? 0.45 : 1)
 
       TextInput({ placeholder: '时段名称，如“晚饭放松半小时”', text: this.draftTitle })
         .height(42)
@@ -786,8 +860,12 @@ struct Index {
         .fontColor(TEXT_MAIN)
         .placeholderColor(TEXT_SUB)
         .caretColor(PRIMARY)
+        .enabled(!this.lockRunning)
+        .opacity(this.lockRunning ? 0.45 : 1)
         .onChange((value: string) => {
-          this.draftTitle = value;
+          if (!this.lockRunning) {
+            this.draftTitle = value;
+          }
         })
 
       Row({ space: 10 }) {
@@ -823,6 +901,7 @@ struct Index {
 
       DayChips({
         selectedDays: this.draftDays,
+        disabled: this.lockRunning,
         onToggle: (day: number): void => {
           this.toggleDraftDay(day);
         }
@@ -838,6 +917,8 @@ struct Index {
           .height(38)
           .backgroundColor(SOFT_BG)
           .fontColor(PRIMARY)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.pickDraftApps();
           })
@@ -846,6 +927,8 @@ struct Index {
           .height(38)
           .backgroundColor(PRIMARY)
           .fontColor(PRIMARY_TEXT)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.addWindow();
           })
@@ -862,6 +945,15 @@ struct Index {
   @Builder
   buildWindowTab() {
     Column({ space: 12 }) {
+      if (this.lockRunning) {
+        Text('锁机进行中：白名单时段已锁定，禁止新增/删除/启停，请先「提前退出锁机」（消耗 1 次额度）后再修改。')
+          .fontSize(13)
+          .fontColor(PRIMARY)
+          .padding(12)
+          .width('100%')
+          .backgroundColor(SOFT_BG)
+          .borderRadius(12)
+      }
       Column({ space: 6 }) {
         Text('白名单时段')
           .fontSize(16)
@@ -964,6 +1056,8 @@ struct Index {
           .height(32)
           .backgroundColor(CHIP_BG)
           .fontColor(TEXT_MAIN)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.changeStepGoal(-500);
           })
@@ -978,6 +1072,8 @@ struct Index {
           .height(32)
           .backgroundColor(CHIP_BG)
           .fontColor(TEXT_MAIN)
+          .enabled(!this.lockRunning)
+          .opacity(this.lockRunning ? 0.45 : 1)
           .onClick(() => {
             this.changeStepGoal(500);
           })
